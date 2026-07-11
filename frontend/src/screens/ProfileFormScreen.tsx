@@ -41,6 +41,7 @@ export default function ProfileFormScreen({ navigation, route }: Props) {
   const [dietaryStyle, setDietaryStyle] = useState<DietaryStyle>(
     editingProfile?.dietaryStyle ?? "none"
   );
+  const [nameError, setNameError] = useState("");
 
   function toggleAllergy(allergen: string) {
     setAllergies((prev) =>
@@ -59,9 +60,12 @@ export default function ProfileFormScreen({ navigation, route }: Props) {
 
   async function handleSave() {
     if (!name.trim()) {
-      Alert.alert("Name required", 'Give this profile a name, e.g. "Me" or "Mom".');
+      const message = 'Give this profile a name, e.g. "Me" or "Mom".';
+      setNameError(message);
+      if (Platform.OS !== "web") Alert.alert("Name required", message);
       return;
     }
+    setNameError("");
     if (editingId) {
       await updateProfile(editingId, { personName: name.trim(), emoji, allergies, dietaryStyle });
     } else {
@@ -114,7 +118,10 @@ export default function ProfileFormScreen({ navigation, route }: Props) {
         <Text style={[styles.label, { color: theme.text }]}>Name</Text>
         <TextInput
           value={name}
-          onChangeText={setName}
+          onChangeText={(value) => {
+            setName(value);
+            if (value.trim()) setNameError("");
+          }}
           placeholder="Me, Mom, Jordan..."
           placeholderTextColor={theme.textMuted}
           style={[
@@ -122,6 +129,7 @@ export default function ProfileFormScreen({ navigation, route }: Props) {
             { color: theme.text, borderColor: theme.border, backgroundColor: theme.surface },
           ]}
         />
+        {!!nameError && <Text style={[styles.errorText, { color: theme.avoid }]}>{nameError}</Text>}
 
         <Text style={[styles.label, { color: theme.text }]}>Allergies & intolerances</Text>
         <View style={styles.chipRow}>
@@ -186,6 +194,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 15, lineHeight: 21, textAlign: "center" },
   label: { fontSize: 15, fontWeight: "700", marginTop: 20, marginBottom: 10 },
   input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
+  errorText: { marginTop: 7, fontSize: 13, fontWeight: "600" },
   chipRow: { flexDirection: "row", flexWrap: "wrap" },
   emojiOption: {
     width: 44,
