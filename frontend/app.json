@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "AllergyLens",
+    "slug": "allergylens",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "backgroundColor": "#0F172A"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "AllergyLens needs camera access to scan restaurant menus.",
+        "NSPhotoLibraryUsageDescription": "AllergyLens needs photo library access so you can pick an existing menu photo."
+      }
+    },
+    "android": {
+      "permissions": ["CAMERA", "READ_EXTERNAL_STORAGE"],
+      "adaptiveIcon": {
+        "backgroundColor": "#0F172A"
+      }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "AllergyLens needs photo library access so you can pick an existing menu photo.",
+          "cameraPermission": "AllergyLens needs camera access to scan restaurant menus."
+        }
+      ]
+    ]
+  }
+}
