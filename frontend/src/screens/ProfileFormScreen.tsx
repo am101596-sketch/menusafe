@@ -42,6 +42,7 @@ export default function ProfileFormScreen({ navigation, route }: Props) {
     editingProfile?.dietaryStyle ?? "none"
   );
   const [nameError, setNameError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   function toggleAllergy(allergen: string) {
     setAllergies((prev) =>
@@ -59,6 +60,7 @@ export default function ProfileFormScreen({ navigation, route }: Props) {
   }
 
   async function handleSave() {
+    if (isSaving) return;
     if (!name.trim()) {
       const message = 'Give this profile a name, e.g. "Me" or "Mom".';
       setNameError(message);
@@ -66,16 +68,21 @@ export default function ProfileFormScreen({ navigation, route }: Props) {
       return;
     }
     setNameError("");
-    if (editingId) {
-      await updateProfile(editingId, { personName: name.trim(), emoji, allergies, dietaryStyle });
-    } else {
-      await addProfile({ personName: name.trim(), emoji, allergies, dietaryStyle });
+    setIsSaving(true);
+    try {
+      if (editingId) {
+        await updateProfile(editingId, { personName: name.trim(), emoji, allergies, dietaryStyle });
+      } else {
+        await addProfile({ personName: name.trim(), emoji, allergies, dietaryStyle });
+      }
+      // During onboarding the navigator has ONLY the ProfileForm screen registered;
+      // adding the first profile flips `hasProfiles` and the navigator swaps to the
+      // Home stack automatically, so we must NOT manually navigate here (Home isn't
+      // registered yet and replace() would throw). Only navigate for in-app edits.
+      if (!isOnboarding) navigation.goBack();
+    } finally {
+      setIsSaving(false);
     }
-    // During onboarding the navigator has ONLY the ProfileForm screen registered;
-    // adding the first profile flips `hasProfiles` and the navigator swaps to the
-    // Home stack automatically, so we must NOT manually navigate here (Home isn't
-    // registered yet and replace() would throw). Only navigate for in-app edits.
-    if (!isOnboarding) navigation.goBack();
   }
 
   const customAllergies = allergies.filter((a) => !COMMON_ALLERGENS.includes(a));
@@ -176,9 +183,13 @@ export default function ProfileFormScreen({ navigation, route }: Props) {
           ))}
         </View>
 
-        <Pressable onPress={handleSave} style={[styles.saveButton, { backgroundColor: theme.primary }]}>
+        <Pressable
+          onPress={handleSave}
+          disabled={isSaving}
+          style={[styles.saveButton, { backgroundColor: theme.primary, opacity: isSaving ? 0.65 : 1 }]}
+        >
           <Text style={{ color: theme.primaryText, fontWeight: "700", fontSize: 16 }}>
-            {isOnboarding ? "Get started" : "Save profile"}
+            {isSaving ? "Saving…" : isOnboarding ? "Get started" : "Save profile"}
           </Text>
         </Pressable>
       </ScrollView>

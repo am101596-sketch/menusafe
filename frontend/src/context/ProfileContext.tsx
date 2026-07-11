@@ -41,11 +41,35 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         ...p,
         emoji: p.emoji || PROFILE_EMOJIS[i % PROFILE_EMOJIS.length],
       }));
-      setProfiles(migrated);
+      // Older web builds could submit onboarding more than once before the
+      // navigator changed screens. Collapse only exact duplicates so distinct
+      // people who happen to share a name are preserved.
+      const seen = new Set<string>();
+      const deduplicated = migrated.filter((profile) => {
+        const signature = JSON.stringify({
+          personName: profile.personName.trim().toLowerCase(),
+          emoji: profile.emoji,
+          allergies: [...profile.allergies].map((item) => item.toLowerCase()).sort(),
+          dietaryStyle: profile.dietaryStyle,
+        });
+        if (seen.has(signature)) return false;
+        seen.add(signature);
+        return true;
+      });
+      setProfiles(deduplicated);
+      if (deduplicated.length !== migrated.length) {
+        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(deduplicated));
+      }
 
       const savedSel: string[] = storedSelected ? JSON.parse(storedSelected) : [];
-      const validSel = savedSel.filter((id) => migrated.some((p) => p.id === id));
-      setSelectedIds(validSel.length > 0 ? validSel : migrated[0] ? [migrated[0].id] : []);
+      const validSel = savedSel.filter((id) => deduplicated.some((p) => p.id === id));
+      const nextSelected = validSel.length > 0
+        ? [...new Set(validSel)]
+        : deduplicated[0]
+          ? [deduplicated[0].id]
+          : [];
+      setSelectedIds(nextSelected);
+      await AsyncStorage.setItem(SELECTED_KEY, JSON.stringify(nextSelected));
       setIsLoaded(true);
     })();
   }, []);
